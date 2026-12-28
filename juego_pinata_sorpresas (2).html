@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7c3aed">
+<title>¡Rompe la piñata!</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#30164e;background:radial-gradient(circle at top,#fff7c2,#ffd6e7 48%,#d9ccff)}
+.game{width:min(100%,460px);padding:22px;background:#ffffffed;border:3px solid white;border-radius:28px;box-shadow:0 18px 50px #5b21b633;text-align:center}
+h1{font-size:clamp(28px,8vw,38px);margin:0 0 4px}.sub{color:#765f91;margin:0 0 16px}
+.arena{position:relative;overflow:hidden;background:linear-gradient(#dff7ff,#fff0f6);border-radius:22px;padding:12px 10px 18px;min-height:190px}
+.rope{width:5px;height:28px;background:#9b7654;margin:auto}
+.pinata{font-size:108px;line-height:1.25;display:inline-block;transform-origin:50% 0;filter:drop-shadow(0 7px 3px #593c7733)}
+.pinata.hit{animation:bonk .3s}@keyframes bonk{0%,100%{transform:rotate(0) scale(1)}30%{transform:rotate(-14deg) scale(1.08)}65%{transform:rotate(12deg) scale(.96)}}
+.drop{position:absolute;top:65px;left:50%;font-size:30px;pointer-events:none;animation:fall 1.15s ease-in forwards}
+@keyframes fall{0%{transform:translate(-50%,-10px) scale(.6);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--drift)),125px) rotate(300deg) scale(1.15);opacity:0}}
+.spark{position:absolute;top:35px;left:50%;font-size:25px;animation:spark .6s ease-out forwards;pointer-events:none}
+@keyframes spark{to{transform:translate(-50%,-65px) scale(1.7);opacity:0}}
+.small{font-size:13px;color:#765f91}.meter{height:15px;background:#eadff8;border-radius:20px;overflow:hidden;margin:8px 0}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#f59e0b,#ec4899);transition:width .25s}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}
+.stat{background:#f5efff;border-radius:16px;padding:10px}.num{font-size:25px;font-weight:800}
+.loot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.loot div{background:#fff6db;border-radius:14px;padding:9px 4px;font-size:23px;font-weight:800}
+.loot span{display:block;font-size:12px;color:#765f91;font-weight:600}
+button{border:0;border-radius:16px;padding:15px 18px;font-weight:800;font-size:18px;cursor:pointer}
+#hit{width:100%;background:linear-gradient(100deg,#7c3aed,#ec4899);color:white;box-shadow:0 5px 0 #5524a6}
+#hit:active{transform:translateY(3px);box-shadow:0 2px 0 #5524a6}
+#reset{background:#efe7ff;color:#5b21b6;margin-top:10px}.hidden{display:none}
+.message{min-height:28px;font-weight:750;margin:12px 0 0}footer{font-size:12px;color:#8b78a2;margin-top:16px}
+</style>
+</head>
+<body>
+<main class="game">
+  <h1>🪅 ¡Rompe la piñata!</h1>
+  <p class="sub">Cada golpe puede soltar una sorpresa.</p>
+  <section class="arena" aria-label="Piñata y premios">
+    <div class="rope"></div><div id="pinata" class="pinata">🪅</div>
+    <div id="drops"></div>
+  </section>
+  <p class="small" style="margin:14px 0 4px">Resistencia de la piñata</p>
+  <div class="meter"><div id="fill" class="fill"></div></div>
+  <div class="stats">
+    <div class="stat"><div class="num" id="hits">0/10</div><div class="small">Golpes</div></div>
+    <div class="stat"><div class="num" id="total">0</div><div class="small">Premios totales</div></div>
+  </div>
+  <div class="loot">
+    <div>🍬 <b id="candy">0</b><span>Dulces · 60%</span></div>
+    <div>🪙 <b id="coins">0</b><span>Monedas · 30%</span></div>
+    <div>🌟 <b id="stickers">0</b><span>Stickers · 10%</span></div>
+  </div>
+  <button id="hit">🏏 ¡GOLPEAR!</button>
+  <p id="message" class="message" aria-live="polite">¡A ver qué sorpresa sale! ✨</p>
+  <section id="win" class="hidden">
+    <div style="font-size:30px;margin:8px">🎉 🍬 🪙 🌟 🎊</div>
+    <h2>¡PIÑATA ROTA!</h2><p>¡Mira todos los premios que conseguiste!</p>
+  </section>
+  <button id="reset" class="hidden">🔄 Jugar otra vez</button>
+  <footer>10 golpes • Premios al azar • ¡Buena suerte!</footer>
+</main>
+<script>
+(() => {
+  let hits=0, candy=0, coins=0, stickers=0;
+  const $=id=>document.getElementById(id);
+  function update(){
+    $('hits').textContent=`${hits}/10`;
+    $('total').textContent=candy+coins+stickers;
+    $('candy').textContent=candy;
+    $('coins').textContent=coins;
+    $('stickers').textContent=stickers;
+    $('fill').style.width=`${100-hits*10}%`;
+  }
+  function drop(icon){
+    const el=document.createElement('span');
+    el.className='drop';el.textContent=icon;
+    el.style.setProperty('--drift',`${Math.round(Math.random()*150-75)}px`);
+    $('drops').appendChild(el);
+    setTimeout(()=>el.remove(),1200);
+  }
+  $('hit').addEventListener('click',()=>{
+    if(hits>=10)return;
+    hits++;
+    const roll=Math.random();
+    let prize, message;
+    if(roll<0.60){candy++;prize='🍬';message='¡DULCE! ¡Te salió un dulce!';}
+    else if(roll<0.90){coins++;prize='🪙';message='¡MONEDA! ¡Encontraste una moneda!';}
+    else{stickers++;prize='🌟';message='¡STICKER! ¡Una sorpresa especial!';}
+    drop(prize);
+    const p=$('pinata');p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit');
+    $('message').textContent=hits===10?'¡Último golpe! '+message:message;
+    update();
+    if(hits===10){
+      p.textContent='🎊';
+      $('win').classList.remove('hidden');
+      $('hit').disabled=true;$('hit').textContent='¡PIÑATA ROTA!';$('hit').style.opacity='.7';
+      $('reset').classList.remove('hidden');
+    }
+  });
+  $('reset').addEventListener('click',()=>{
+    hits=0;candy=0;coins=0;stickers=0;
+    $('pinata').textContent='🪅';$('hit').disabled=false;$('hit').textContent='🏏 ¡GOLPEAR!';$('hit').style.opacity='1';
+    $('win').classList.add('hidden');$('reset').classList.add('hidden');
+    $('message').textContent='¡A ver qué sorpresa sale! ✨';$('drops').innerHTML='';update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
